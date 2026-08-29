@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide Rush — 15 Puzzle</title>
+
+<!-- Two Google Fonts: "Fredoka" for the playful display/number text,
+     "Inter" for clean UI text like the stats and buttons. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ============================================================
+     DESIGN TOKENS
+     Keeping colors/sizes as CSS variables makes the whole game
+     easy to re-theme later -- change a value here and everything
+     that uses it updates automatically.
+     ============================================================ */
+  :root{
+    --bg-deep:     #1a1033;
+    --bg-mid:      #2c1a55;
+    --panel:       #241542;
+    --panel-edge:  #3d2a6b;
+    --neon-pink:   #ff5da2;
+    --neon-cyan:   #4de3ff;
+    --neon-lime:   #b6ff3c;
+    --text-main:   #f4f1ff;
+    --text-dim:    #b9aee0;
+    --tile-shadow: rgba(0,0,0,0.45);
+    --board-size:  min(92vw, 460px);
+    --gap:         10px;
+    --font-display: 'Fredoka', sans-serif;
+    --font-body:    'Inter', sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family: var(--font-body);
+    color: var(--text-main);
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,93,162,0.18), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(77,227,255,0.16), transparent 50%),
+      linear-gradient(160deg, var(--bg-deep), var(--bg-mid));
+    padding: 24px 12px;
+  }
+
+  .game-card{
+    width: var(--board-size);
+    max-width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: 24px;
+    padding: 22px 22px 26px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+
+  h1{
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 5vw, 2rem);
+    text-align: center;
+    margin: 0 0 2px;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, var(--neon-pink), var(--neon-cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .subtitle{
+    text-align:center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin: 0 0 18px;
+  }
+
+  /* -------- stats row -------- */
+  .stats{
+    display:flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat{
+    flex:1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--panel-edge);
+    border-radius: 14px;
+    padding: 8px 10px;
+    text-align:center;
+  }
+  .stat .label{
+    display:block;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+  }
+  .stat .value{
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  /* -------- the board -------- */
+  .board-wrap{
+    display:flex;
+    justify-content:center;
+    margin-bottom: 18px;
+  }
+  .board{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background:
+      repeating-conic-gradient(rgba(255,255,255,0.035) 0% 25%, transparent 0% 50%) 0 0 / 50px 50px;
+    background-color: rgba(0,0,0,0.25);
+    border-radius: 16px;
+    border: 1px solid var(--panel-edge);
+    outline: none; /* we draw our own focus ring below */
+  }
+  .board:focus-visible{
+    box-shadow: 0 0 0 3px var(--neon-cyan);
+  }
+
+  .tile{
+    position:absolute;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: #241542;
+    border-radius: 12px;
+    cursor: pointer;
+    user-select: none;
+    box-shadow:
+      0 6px 0 var(--tile-shadow),
+      0 10px 16px rgba(0,0,0,0.35);
+    transition: top 0.16s ease, left 0.16s ease, transform 0.08s ease, filter 0.15s ease;
+    will-change: top, left;
+  }
+  .tile:hover{ filter: brightness(1.08); }
+  .tile:active{ transform: translateY(3px); box-shadow: 0 3px 0 var(--tile-shadow); }
+
+  .tile.movable::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius: 12px;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.55) inset;
+    opacity: 0.5;
+  }
+
+  /* -------- controls -------- */
+  .controls{
+    display:flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  button{
+    flex:1;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 12px 10px;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.08s ease, filter 0.15s ease;
+  }
+  button:active{ transform: translateY(2px); }
+  #shuffleBtn{
+    background: linear-gradient(90deg, var(--neon-pink), #ff8bc4);
+    color: #2a0f1f;
+  }
+  #resetBtn{
+    background: rgba(255,255,255,0.08);
+    color: var(--text-main);
+    border: 1px solid var(--panel-edge);
+  }
+  button:hover{ filter: brightness(1.1); }
+
+  .instructions{
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    text-align:center;
+    line-height: 1.5;
+  }
+  .instructions kbd{
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--panel-edge);
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+  }
+
+  /* -------- win banner -------- */
+  .win-banner{
+    display:none;
+    text-align:center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #241542;
+    background: linear-gradient(90deg, var(--neon-lime), var(--neon-cyan));
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 14px;
+    animation: pop 0.35s ease;
+  }
+  .win-banner.show{ display:block; }
+  @keyframes pop{
+    0%   { transform: scale(0.85); opacity: 0; }
+    100% { transform: scale(1);    opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .tile{ transition: none; }
+    .win-banner{ animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<main class="game-card">
+  <h1>Slide Rush</h1>
+  <p class="subtitle">The classic 15 puzzle — click a tile or use the arrow keys</p>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="label">Moves</span>
+      <span class="value" id="moveCount">0</span>
+    </div>
+    <div class="stat">
+      <span class="label">Time</span>
+      <span class="value" id="timer">00:00</span>
+    </div>
+    <div class="stat">
+      <span class="label">Best</span>
+      <span class="value" id="bestMoves">—</span>
+    </div>
+  </div>
+
+  <div class="win-banner" id="winBanner">🎉 Solved! Great job!</div>
+
+  <div class="board-wrap">
+    <!-- tabindex makes the board focusable so it can receive arrow-key events -->
+    <div class="board" id="board" tabindex="0" aria-label="15 puzzle board"></div>
+  </div>
+
+  <div class="controls">
+    <button id="shuffleBtn">🔀 Shuffle</button>
+    <button id="resetBtn">↺ Reset</button>
+  </div>
+
+  <p class="instructions">
+    Click any tile next to the empty space to slide it in,
+    or use <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> on your keyboard.
+    Arrange the numbers 1–15 in order to win!
+  </p>
+</main>
+
+<script>
+/* =====================================================================
+   SLIDE RUSH — a classic 15 puzzle
+   ---------------------------------------------------------------------
+   This file is written to be read as much as played. Every major
+   section has a comment explaining WHAT it does and WHY, so you can
+   use it as a learning example for core JavaScript ideas:
+     - representing a game board as a flat array
+     - translating between "index" and "row/column"
+     - DOM creation and updating
+     - event listeners (click + keydown)
+     - a small state machine (moves, timer, win condition)
+   ===================================================================== */
+
+// ---------------------------------------------------------------------
+// 1. CONSTANTS & STATE
+// ---------------------------------------------------------------------
+
+const SIZE = 4;                 // 4x4 board
+const TOTAL_TILES = SIZE * SIZE; // 16 cells total (15 numbered + 1 blank)
+const BLANK = 0;                 // we use 0 to represent the empty cell
+
+// `board` is a flat array of length 16. board[i] holds the number shown
+// at cell index i (0 = blank). A SOLVED board looks like:
+//   [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0]
+let board = [];
+
+let moveCount = 0;
+let timerSeconds = 0;
+let timerInterval = null;
+let timerRunning = false;
+let gameWon = false;
+
+// Grab all the DOM elements we'll need up front.
+const boardEl      = document.getElementById('board');
+const moveCountEl  = document.getElementById('moveCount');
+const timerEl      = document.getElementById('timer');
+const bestMovesEl  = document.getElementById('bestMoves');
+const winBannerEl  = document.getElementById('winBanner');
+const shuffleBtn   = document.getElementById('shuffleBtn');
+const resetBtn     = document.getElementById('resetBtn');
+
+// ---------------------------------------------------------------------
+// 2. HELPER FUNCTIONS: converting between index <-> row/col
+// ---------------------------------------------------------------------
+// The board is stored as a flat 1D array, but visually it's a 2D grid.
+// These two tiny functions do the math to translate between the two,
+// which is a really common pattern any time you render a grid.
+
+function indexToRowCol(index) {
+  return {
+    row: Math.floor(index / SIZE),
+    col: index % SIZE
+  };
+}
+
+function rowColToIndex(row, col) {
+  return row * SIZE + col;
+}
+
+// ---------------------------------------------------------------------
+// 3. BUILDING A SOLVED BOARD
+// ---------------------------------------------------------------------
+
+function createSolvedBoard() {
+  const arr = [];
+  for (let i = 1; i < TOTAL_TILES; i++) {
+    arr.push(i);      // 1, 2, 3, ... 15
+  }
+  arr.push(BLANK);     // blank goes last (bottom-right corner)
+  return arr;
+}
+
+// ---------------------------------------------------------------------
+// 4. SHUFFLING — the "solvability" trick
+// ---------------------------------------------------------------------
+// A truly random shuffle of 16 tiles has only a 50% chance of being
+// solvable (this is a neat, provable fact about the 15 puzzle!).
+// The easiest way to GUARANTEE a solvable board is to start from the
+// solved state and make a large number of random *legal* moves.
+// Since every move is reversible, the result is always solvable.
+
+function shuffleBoard(numMoves = 400) {
+  board = createSolvedBoard();
+  let blankIndex = board.indexOf(BLANK);
+  let lastMovedIndex = -1; // avoid immediately undoing the previous move
+
+  for (let i = 0; i < numMoves; i++) {
+    const neighbors = getNeighborIndices(blankIndex)
+      .filter(idx => idx !== lastMovedIndex);
+
+    const swapIndex = neighbors[Math.floor(Math.random() * neighbors.length)];
+
+    // Swap the blank with the chosen neighbor
+    [board[blankIndex], board[swapIndex]] = [board[swapIndex], board[blankIndex]];
+
+    lastMovedIndex = blankIndex;
+    blankIndex = swapIndex;
+  }
+}
+
+// Returns the array indices directly above/below/left/right of a cell.
+function getNeighborIndices(index) {
+  const { row, col } = indexToRowCol(index);
+  const neighbors = [];
+
+  if (row > 0)        neighbors.push(rowColToIndex(row - 1, col)); // up
+  if (row < SIZE - 1)  neighbors.push(rowColToIndex(row + 1, col)); // down
+  if (col > 0)        neighbors.push(rowColToIndex(row, col - 1)); // left
+  if (col < SIZE - 1)  neighbors.push(rowColToIndex(row, col + 1)); // right
+
+  return neighbors;
+}
+
+// ---------------------------------------------------------------------
+// 5. RENDERING THE BOARD
+// ---------------------------------------------------------------------
+// Instead of rebuilding all 16 tile elements every time (which would
+// break the smooth sliding animation), we build them ONCE and then
+// just reposition + relabel them whenever the board array changes.
+
+function renderBoard() {
+  boardEl.innerHTML = ''; // clear anything from a previous game
+
+  const gapPx = 10;
+  // We read the board's rendered pixel size so tiles scale with the
+  // responsive --board-size variable defined in CSS.
+  const boardPx = boardEl.getBoundingClientRect().width;
+  const tileSize = (boardPx - gapPx * (SIZE + 1)) / SIZE;
+
+  board.forEach((value, index) => {
+    if (value === BLANK) return; // don't draw anything for the empty cell
+
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.textContent = value;
+    tile.dataset.value = value;
+
+    positionTile(tile, index, tileSize, gapPx);
+    styleTileColor(tile, value);
+
+    tile.addEventListener('click', () => attemptMoveByBoardIndex(index));
+
+    boardEl.appendChild(tile);
+  });
+
+  markMovableTiles();
+}
+
+// Moves an existing tile element to the correct pixel position for a
+// given board index, using top/left so the CSS transition animates it.
+function positionTile(tile, index, tileSize, gapPx) {
+  const { row, col } = indexToRowCol(index);
+  tile.style.width  = `${tileSize}px`;
+  tile.style.height = `${tileSize}px`;
+  tile.style.fontSize = `${tileSize * 0.4}px`;
+  tile.style.top  = `${gapPx + row * (tileSize + gapPx)}px`;
+  tile.style.left = `${gapPx + col * (tileSize + gapPx)}px`;
+}
+
+// Gives every numbered tile a distinct, vivid color using the "golden
+// angle" trick — multiplying by ~137.5° spreads hues evenly around the
+// color wheel no matter how many tiles you have.
+function styleTileColor(tile, value) {
+  const hue = (value * 137.508) % 360;
+  tile.style.background = `hsl(${hue}, 78%, 62%)`;
+}
+
+// Adds a subtle glowing outline to tiles that are currently draggable
+// (i.e. adjacent to the blank), as a visual hint for new players.
+function markMovableTiles() {
+  const blankIndex = board.indexOf(BLANK);
+  const movableIndices = getNeighborIndices(blankIndex);
+
+  boardEl.querySelectorAll('.tile').forEach(tile => {
+    const value = Number(tile.dataset.value);
+    const tileIndex = board.indexOf(value);
+    tile.classList.toggle('movable', movableIndices.includes(tileIndex));
+  });
+}
+
+// ---------------------------------------------------------------------
+// 6. MOVE LOGIC
+// ---------------------------------------------------------------------
+
+// Called when the player clicks a tile. `index` is where that tile
+// currently sits in the `board` array.
+function attemptMoveByBoardIndex(index) {
+  if (gameWon) return;
+
+  const blankIndex = board.indexOf(BLANK);
+  const isAdjacent = getNeighborIndices(blankIndex).includes(index);
+
+  if (isAdjacent) {
+    swapCells(index, blankIndex);
+    onSuccessfulMove();
+  }
+  // If it's not adjacent to the blank, nothing happens — clicking a
+  // far-away tile is simply not a legal move in the classic game.
+}
+
+// Called on arrow key presses. `direction` is one of 'up'/'down'/'left'/'right'
+// and describes which direction the BLANK space should move — this
+// matches the feel of the classic physical/Windows 15-puzzle controls.
+function attemptMoveByDirection(direction) {
+  if (gameWon) return;
+
+  const blankIndex = board.indexOf(BLANK);
+  const { row, col } = indexToRowCol(blankIndex);
+
+  let targetRow = row;
+  let targetCol = col;
+
+  if (direction === 'up')    targetRow -= 1;
+  if (direction === 'down')  targetRow += 1;
+  if (direction === 'left')  targetCol -= 1;
+  if (direction === 'right') targetCol += 1;
+
+  const inBounds =
+    targetRow >= 0 && targetRow < SIZE &&
+    targetCol >= 0 && targetCol < SIZE;
+
+  if (!inBounds) return; // pressing a key that would push the blank off the board
+
+  const targetIndex = rowColToIndex(targetRow, targetCol);
+  swapCells(targetIndex, blankIndex);
+  onSuccessfulMove();
+}
+
+function swapCells(a, b) {
+  [board[a], board[b]] = [board[b], board[a]];
+}
+
+function onSuccessfulMove() {
+  moveCount++;
+  moveCountEl.textContent = moveCount;
+
+  if (!timerRunning) startTimer();
+
+  renderBoard();
+  checkWinCondition();
+}
+
+// ---------------------------------------------------------------------
+// 7. WIN CONDITION
+// ---------------------------------------------------------------------
+
+function checkWinCondition() {
+  const solved = createSolvedBoard();
+  const isSolved = board.every((value, i) => value === solved[i]);
+
+  if (isSolved) {
+    gameWon = true;
+    stopTimer();
+    winBannerEl.classList.add('show');
+    updateBestScore();
+  }
+}
+
+function updateBestScore() {
+  const stored = localStorageSafeGet('slideRushBest');
+  const currentBest = stored ? Number(stored) : null;
+
+  if (currentBest === null || moveCount < currentBest) {
+    localStorageSafeSet('slideRushBest', moveCount);
+    bestMovesEl.textContent = moveCount;
+  }
+}
+
+// Small wrappers so the game still works even in browsers/contexts
+// where localStorage is unavailable (e.g. some sandboxed iframes) —
+// it just quietly skips saving a best score instead of crashing.
+function localStorageSafeGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function localStorageSafeSet(key, val) {
+  try { localStorage.setItem(key, val); } catch (e) { /* ignore */ }
+}
+
+// ---------------------------------------------------------------------
+// 8. TIMER
+// ---------------------------------------------------------------------
+
+function startTimer() {
+  timerRunning = true;
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    timerEl.textContent = formatTime(timerSeconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+}
+
+function formatTime(totalSeconds) {
+  const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+  const secs = String(totalSeconds % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+// ---------------------------------------------------------------------
+// 9. GAME SETUP / RESET
+// ---------------------------------------------------------------------
+
+function startNewGame() {
+  shuffleBoard();
+  moveCount = 0;
+  timerSeconds = 0;
+  gameWon = false;
+
+  stopTimer();
+  moveCountEl.textContent = '0';
+  timerEl.textContent = '00:00';
+  winBannerEl.classList.remove('show');
+
+  const best = localStorageSafeGet('slideRushBest');
+  bestMovesEl.textContent = best ? best : '—';
+
+  renderBoard();
+  boardEl.focus();
+}
+
+// ---------------------------------------------------------------------
+// 10. EVENT LISTENERS
+// ---------------------------------------------------------------------
+
+shuffleBtn.addEventListener('click', startNewGame);
+resetBtn.addEventListener('click', startNewGame);
+
+// Keyboard controls — listen on the board element itself since it's
+// the thing we gave `tabindex="0"` so it can hold keyboard focus.
+boardEl.addEventListener('keydown', (event) => {
+  const keyToDirection = {
+    ArrowUp: 'up',
+    ArrowDown: 'down',
+    ArrowLeft: 'left',
+    ArrowRight: 'right'
+  };
+
+  const direction = keyToDirection[event.key];
+  if (direction) {
+    event.preventDefault(); // stop the page itself from scrolling
+    attemptMoveByDirection(direction);
+  }
+});
+
+// Re-render on resize so tile pixel sizes stay correct if the window
+// (or the --board-size responsive value) changes.
+window.addEventListener('resize', renderBoard);
+
+// ---------------------------------------------------------------------
+// 11. KICK EVERYTHING OFF
+// ---------------------------------------------------------------------
+startNewGame();
+
+</script>
+</body>
+</html>
