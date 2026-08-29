@@ -1,0 +1,62 @@
+.player-piece.special-move-snake {
+  animation: snakeWiggle 0.3s infinite alternate;
+}
+
+.player-piece.special-move-ladder {
+  animation: climbBounce 0.3s infinite alternate;
+}
+
+.player-piece.special-move-teleport {
+  animation: teleportSpin 0.5s ease-in-out infinite;
+}
+
+.player-piece.special-move-reverse {
+  animation: reverseShake 0.25s infinite alternate;
+}
+
+.player-piece.special-move-chest {
+  animation: chestBounce 0.25s infinite alternate;
+}
+
+.player-piece.landing-pop {
+  animation: landingPop 0.3s ease-out;
+}
+
+@keyframes snakeWiggle {
+  from { transform: translate(-50%, -50%) rotate(-8deg); }
+  to { transform: translate(-50%, -50%) rotate(8deg); }
+}
+
+@keyframes climbBounce {
+  from { transform: translate(-50%, -54%); }
+  to { transform: translate(-50%, -46%); }
+}
+
+@keyframes teleportSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg) scale(1); opacity: 1; }
+  to { transform: translate(-50%, -50%) rotate(360deg) scale(0.55); opacity: 0.45; }
+}
+
+@keyframes reverseShake {
+  from { transform: translate(-54%, -50%); }
+  to { transform: translate(-46%, -50%); }
+}
+
+@keyframes chestBounce {
+  from { transform: translate(-50%, -54%) scale(1); }
+  to { transform: translate(-50%, -46%) scale(1.1); }
+}
+
+@keyframes landingPop {
+  0% { transform: translate(-50%, -50%) scale(0.7); }
+  70% { transform: translate(-50%, -50%) scale(1.15); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
