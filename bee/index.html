@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spelling Bee Practice</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>🐝 Spelling Bee Practice</h1>
+    <p class="tagline">Scripps National Spelling Bee prep</p>
+  </header>
+
+  <main class="container">
+    <div id="banner" class="banner" role="alert" hidden></div>
+
+    <!-- Level picker -->
+    <section class="card" aria-labelledby="level-heading">
+      <h2 id="level-heading">Choose a level</h2>
+      <div class="level-buttons" id="level-buttons">
+        <button class="level-btn" data-level="1" type="button">One-Bee <span class="count" id="count-1"></span></button>
+        <button class="level-btn" data-level="2" type="button">Two-Bee <span class="count" id="count-2"></span></button>
+        <button class="level-btn" data-level="3" type="button">Three-Bee <span class="count" id="count-3"></span></button>
+      </div>
+    </section>
+
+    <!-- Scoreboard -->
+    <section class="scoreboard" aria-label="Score" id="scoreboard" hidden>
+      <div class="stat good"><span class="num" id="score-correct">0</span><span class="lbl">Correct</span></div>
+      <div class="stat bad"><span class="num" id="score-incorrect">0</span><span class="lbl">Incorrect</span></div>
+      <div class="stat"><span class="num" id="score-accuracy">–</span><span class="lbl">Accuracy</span></div>
+      <div class="stat"><span class="num" id="score-asked">0</span><span class="lbl">Asked</span></div>
+      <div class="stat"><span class="num" id="score-retry">0</span><span class="lbl">To retry</span></div>
+    </section>
+
+    <!-- Game -->
+    <section class="card" id="game" aria-labelledby="game-heading" hidden>
+      <div class="game-top">
+        <h2 id="game-heading">Word <span id="word-number">1</span></h2>
+        <span class="badge" id="retry-badge" hidden>Retry</span>
+      </div>
+
+      <div class="commands" role="group" aria-label="Ask the pronouncer">
+        <button type="button" class="cmd primary" data-cmd="repeat">🔊 Repeat word</button>
+        <button type="button" class="cmd" data-cmd="definition">Definition</button>
+        <button type="button" class="cmd" data-cmd="sentence">Use in a sentence</button>
+        <button type="button" class="cmd" data-cmd="pos">Part of speech</button>
+        <button type="button" class="cmd" data-cmd="alt">Alternate pronunciation</button>
+        <button type="button" class="cmd" data-cmd="origin" id="cmd-origin">Language of origin</button>
+      </div>
+
+      <div class="transcript" id="transcript" aria-live="polite">
+        <p class="hint">Ask the pronouncer questions. The word is hidden in the text, so listen carefully!</p>
+      </div>
+
+      <form id="answer-form" autocomplete="off">
+        <label for="answer" class="sr-only">Type the spelling</label>
+        <input id="answer" type="text" placeholder="Type the spelling here"
+               autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <button type="submit" class="submit" id="submit-btn">Submit</button>
+        <button type="button" class="ghost" id="giveup-btn">I don't know</button>
+      </form>
+
+      <div id="feedback" class="feedback" aria-live="assertive"></div>
+      <div id="reveal" class="reveal" hidden></div>
+      <button type="button" class="next" id="next-btn" hidden>Next word →</button>
+    </section>
+
+    <!-- Finished -->
+    <section class="card" id="complete" hidden>
+      <h2>🎉 Level complete!</h2>
+      <p>You have gone through every word in this level, including retries.</p>
+      <button type="button" class="next" id="restart-btn">Shuffle &amp; start over</button>
+    </section>
+
+    <!-- Settings -->
+    <details class="card settings">
+      <summary>Settings</summary>
+      <div class="setting">
+        <label for="rate">Speaking speed: <span id="rate-val">0.9</span>×</label>
+        <input type="range" id="rate" min="0.5" max="1.5" step="0.05" value="0.9">
+      </div>
+      <div class="setting">
+        <label for="voice">Voice</label>
+        <select id="voice"><option value="">Automatic (US English)</option></select>
+      </div>
+      <div class="setting check">
+        <input type="checkbox" id="opt-auto" checked>
+        <label for="opt-auto">Say the word automatically</label>
+      </div>
+      <div class="setting check">
+        <input type="checkbox" id="opt-origin" checked>
+        <label for="opt-origin">Allow “language of origin” questions</label>
+      </div>
+      <div class="setting check">
+        <input type="checkbox" id="opt-mw">
+        <label for="opt-mw">Use Merriam-Webster recorded audio for the word when available</label>
+      </div>
+      <div class="setting">
+        <button type="button" class="ghost danger" id="reset-btn">Reset all progress</button>
+      </div>
+    </details>
+  </main>
+
+  <footer class="site-footer">
+    Definitions, sentences and etymologies from
+    <a href="https://www.merriam-webster.com" target="_blank" rel="noopener">Merriam-Webster</a>.
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
