@@ -43,12 +43,19 @@
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  // Hide the word (and close relatives of it) in any text shown on screen.
+  // Hide the word (and its other forms) in any text shown on screen.
   function mask(text, rec) {
-    const w = rec.word;
-    const stem = w.length > 4 ? w.slice(0, -2) : w;
-    const re = new RegExp('\\b' + stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\w*', 'gi');
-    return text.replace(re, '_____');
+    const escRe = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const forms = (rec.forms && rec.forms.length) ? rec.forms.slice() : [];
+    if (!forms.includes(rec.word)) forms.push(rec.word);
+    if (rec.form_of && !forms.includes(rec.form_of)) forms.push(rec.form_of);
+    forms.sort((a, b) => b.length - a.length);
+    const re = new RegExp('(?<!\\w)(' + forms.map(escRe).join('|') + ')(?!\\w)', 'gi');
+    let out = text.replace(re, '_____');
+    // Safety net: also hide longer words that start with most of the word.
+    const stem = rec.word.length > 4 ? rec.word.slice(0, -2) : rec.word;
+    out = out.replace(new RegExp('\\b' + escRe(stem) + '\\w*', 'gi'), '_____');
+    return out;
   }
 
   function spell(word) {
@@ -64,8 +71,9 @@
   }
 
   async function speakWord(rec) {
-    if (State.settings.useMwAudio && rec.audio_url) {
-      try { await Speech.playUrl(rec.audio_url); return; } catch (e) { /* fall back to TTS */ }
+    const src = rec.audio_file || rec.audio_url;
+    if (State.settings.useMwAudio && src) {
+      try { await Speech.playUrl(src); return; } catch (e) { /* offline or blocked: fall back to TTS */ }
     }
     await say(rec.word);
   }
@@ -178,7 +186,9 @@
         (rec.senses || []).forEach(s => (s.definitions || []).forEach(d => defs.push({ pos: s.pos, d })));
         if (!defs.length) { addLine('Definition', 'No definition available.'); break; }
         const item = defs[n % defs.length];
-        const text = (item.pos ? item.pos + '. ' : '') + item.d;
+        const rel = rec.form_of
+          ? (rec.form_kind === 'derived' ? 'Related to ' : 'Form of ') + rec.form_of + '. ' : '';
+        const text = rel + (item.pos ? item.pos + '. ' : '') + item.d;
         addLine('Definition', mask(text, rec));
         say(text);
         break;
@@ -203,9 +213,9 @@
 
       case 'alt': {
         // 1st press: slow, syllable by syllable. 2nd press: recorded audio (if any).
-        if (n % 2 === 1 && rec.audio_url) {
+        if (n % 2 === 1 && (rec.audio_file || rec.audio_url)) {
           addLine('Alternate pronunciation', 'Playing the recorded pronunciation.');
-          Speech.playUrl(rec.audio_url).catch(() => say(rec.word, { rate: 0.6 }));
+          Speech.playUrl(rec.audio_file || rec.audio_url).catch(() => say(rec.word, { rate: 0.6 }));
         } else {
           const parts = (rec.syllables || rec.word).split(/[\u00b7*]/).filter(Boolean);
           addLine('Alternate pronunciation', 'Spoken slowly, one syllable at a time.');
@@ -219,7 +229,11 @@
           addLine('Origin', 'Language-of-origin questions are turned off.');
           break;
         }
-        if (n === 0 && rec.origin_guess) {
+        if (n === 0 && !rec.origin_guess && rec.origin_note) {
+          const t = 'Origin: ' + rec.origin_note + '.';
+          addLine('Origin', t);
+          say(t);
+        } else if (n === 0 && rec.origin_guess) {
           const text = 'Language of origin: ' + rec.origin_guess + '.';
           addLine('Origin', text);
           say(text);
@@ -257,7 +271,7 @@
     if (firstDef && firstDef[0]) parts.push(`<p><b>Definition:</b> ${esc(firstDef[0])}</p>`);
     if ((rec.examples || [])[0]) parts.push(`<p><b>Example:</b> ${esc(rec.examples[0])}</p>`);
     if (rec.origin_guess) parts.push(`<p><b>Language of origin:</b> ${esc(rec.origin_guess)}</p>`);
-    if (rec.etymology) parts.push(`<p class="meta">${esc(rec.etymology)}</p>`);
+    if (rec.etymology) parts.push(`<p class="meta">${esc(rec.etymology)}${rec.first_use ? ' (first use: ' + esc(rec.first_use) + ')' : ''}</p>`);
     if ((rec.alt_spellings || []).length) parts.push(`<p class="meta">Variant spelling: ${esc(rec.alt_spellings.join(', '))}</p>`);
     el.reveal.innerHTML = parts.join('');
     el.reveal.className = 'reveal ' + (correct ? 'good' : 'bad');

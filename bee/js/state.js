@@ -19,7 +19,7 @@ window.Bee = window.Bee || {};
     words: [],
     byId: {},
     levels: {},      // saved per-level progress
-    settings: { rate: 0.9, voiceURI: '', autoSpeak: true, allowOrigin: true, useMwAudio: false },
+    settings: { rate: 0.9, voiceURI: '', autoSpeak: true, allowOrigin: true, useMwAudio: true },
     level: null,     // currently selected level (1, 2, 3)
     lv: null,        // progress object for the selected level
     current: null,   // current word record
