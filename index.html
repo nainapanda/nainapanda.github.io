@@ -3,77 +3,294 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="A kid-friendly magical Snake & Ladder game built with vanilla JavaScript.">
-  <title>Magical Snake & Ladder</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/board.css">
-  <link rel="stylesheet" href="css/animations.css">
+  <meta name="description" content="A collection of playful web games and learning apps built with HTML, CSS, and JavaScript.">
+  <title>Playground — Web Games &amp; Learning Apps</title>
+  <style>
+    :root {
+      --bg: #f6f4ff;
+      --surface: #ffffff;
+      --ink: #1f1a33;
+      --muted: #5d5675;
+      --border: #e5dff7;
+      --shadow: 0 14px 36px rgba(31, 26, 51, 0.08);
+      --shadow-hover: 0 22px 48px rgba(31, 26, 51, 0.14);
+      --snake-accent: #6d4aff;
+      --snake-tint: #efeaff;
+      --puzzle-accent: #e13b86;
+      --puzzle-tint: #ffe9f3;
+      --bee-accent: #d99400;
+      --bee-tint: #fff6d6;
+      --radius: 24px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12101d;
+        --surface: #1b182c;
+        --ink: #f4f1ff;
+        --muted: #b1a8cf;
+        --border: #2f294a;
+        --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+        --shadow-hover: 0 22px 48px rgba(0, 0, 0, 0.5);
+        --snake-tint: rgba(109, 74, 255, 0.18);
+        --puzzle-tint: rgba(255, 93, 162, 0.18);
+        --bee-tint: rgba(245, 179, 1, 0.18);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(109, 74, 255, 0.12), transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(245, 179, 1, 0.12), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(255, 93, 162, 0.1), transparent 45%),
+        var(--bg);
+      line-height: 1.55;
+    }
+
+    .container {
+      width: min(1040px, calc(100% - 32px));
+      margin-inline: auto;
+    }
+
+    .hero {
+      padding: 56px 0 36px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin: 0 0 12px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--snake-accent);
+      background: var(--snake-tint);
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.1rem, 5vw, 3.2rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 56ch;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    main {
+      flex: 1;
+      padding-bottom: 56px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 22px;
+    }
+
+    .app-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: var(--shadow);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .app-card:hover,
+    .app-card:focus-visible {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+      outline: none;
+    }
+
+    .app-card.snake:hover,
+    .app-card.snake:focus-visible {
+      border-color: var(--snake-accent);
+    }
+
+    .app-card.puzzle:hover,
+    .app-card.puzzle:focus-visible {
+      border-color: var(--puzzle-accent);
+    }
+
+    .app-card.bee:hover,
+    .app-card.bee:focus-visible {
+      border-color: var(--bee-accent);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .icon-badge {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 1.75rem;
+    }
+
+    .snake .icon-badge { background: var(--snake-tint); }
+    .puzzle .icon-badge { background: var(--puzzle-tint); }
+    .bee .icon-badge { background: var(--bee-tint); }
+
+    .route-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .app-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      line-height: 1.25;
+    }
+
+    .app-card p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.96rem;
+      flex: 1;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tag {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(127, 127, 160, 0.1);
+      color: var(--muted);
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .snake .cta { color: var(--snake-accent); }
+    .puzzle .cta { color: var(--puzzle-accent); }
+    .bee .cta { color: var(--bee-accent); }
+
+    .cta-arrow {
+      transition: transform 0.18s ease;
+    }
+
+    .app-card:hover .cta-arrow {
+      transform: translateX(4px);
+    }
+
+    footer {
+      padding: 20px 0 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-card,
+      .cta-arrow {
+        transition: none;
+      }
+    }
+  </style>
 </head>
 <body>
-  <header class="game-header">
-    <div>
-      <p class="eyebrow">A JavaScript playground</p>
-      <h1>Magical Snake &amp; Ladder</h1>
-      <p class="subtitle">Roll, climb, splash, reverse, and outsmart the snakes.</p>
-    </div>
-    <button id="newGameButton" class="secondary-button">New Game</button>
+  <header class="hero container">
+    <p class="eyebrow">HTML · CSS · JavaScript</p>
+    <h1>Games &amp; Learning Apps</h1>
+    <p>Pick an app below to launch it, or visit any project directly by its path.</p>
   </header>
 
-  <main class="game-layout">
-    <section class="board-card" aria-label="Game board">
-      <div id="board" class="board" aria-label="Snake and ladder board"></div>
-      <div id="message" class="message" role="status" aria-live="polite">Roll the dice to start!</div>
-    </section>
-
-    <aside class="side-panel">
-      <section class="panel dice-panel">
-        <h2>Player</h2>
-        <div id="playerCard" class="player-card">
-          <div id="playerToken" class="player-token" aria-hidden="true">🧙</div>
-          <div>
-            <strong id="playerName">Wizard</strong>
-            <span id="positionText">Square 1</span>
-          </div>
+  <main class="container">
+    <section class="grid" aria-label="Available apps">
+      <a class="app-card snake" href="snake/">
+        <div class="card-top">
+          <div class="icon-badge" aria-hidden="true">🐍</div>
+          <span class="route-pill">/snake/</span>
         </div>
+        <h2>Magical Snake &amp; Ladder</h2>
+        <p>Roll the dice, climb ladders, dodge snakes, and discover magic tiles like portals, speed puddles, and mystery chests.</p>
+        <div class="tags">
+          <span class="tag">Board Game</span>
+          <span class="tag">Kid-Friendly</span>
+        </div>
+        <span class="cta">Play Snake &amp; Ladder <span class="cta-arrow" aria-hidden="true">→</span></span>
+      </a>
 
-        <button id="rollButton" class="roll-button">Roll Dice</button>
-        <div id="diceResult" class="dice-result" aria-live="polite">?</div>
-        <p id="powerText" class="power-text">No magic power yet.</p>
-      </section>
+      <a class="app-card puzzle" href="15/">
+        <div class="card-top">
+          <div class="icon-badge" aria-hidden="true">🧩</div>
+          <span class="route-pill">/15/</span>
+        </div>
+        <h2>Slide Rush — 15 Puzzle</h2>
+        <p>Slide numbered tiles 1–15 into order using clicks or arrow keys, with live move counter, timer, and best-score tracking.</p>
+        <div class="tags">
+          <span class="tag">Puzzle</span>
+          <span class="tag">Keyboard + Mouse</span>
+        </div>
+        <span class="cta">Play Slide Rush <span class="cta-arrow" aria-hidden="true">→</span></span>
+      </a>
 
-      <section class="panel legend-panel">
-        <h2>Magic tiles</h2>
-        <ul class="legend">
-          <li><span>🐍</span> Snake — slide down</li>
-          <li><span>🪜</span> Ladder — climb up</li>
-          <li><span>💧</span> Puddle — +2 speed</li>
-          <li><span>↩️</span> Reverse — go backward</li>
-          <li><span>🧥✨</span>Magic Cloak — Block one snake</li>
-          <li><span>🌀</span> Portal — teleport</li>
-          <li><span>🎁</span> Mystery Chest — surprise</li>
-          <li><span>⭐</span> Golden Star — extra roll</li>
-          <li><span>🟤</span> Sticky Mud — slow down</li>
-        </ul>
-      </section>
-
-      <section class="panel help-panel">
-        <h2>Try changing the game</h2>
-        <p>Open <code>data/board.js</code> and change a destination, speed boost, or special tile.</p>
-        <p>Then refresh the page and see what happens.</p>
-      </section>
-    </aside>
+      <a class="app-card bee" href="bee/">
+        <div class="card-top">
+          <div class="icon-badge" aria-hidden="true">🐝</div>
+          <span class="route-pill">/bee/</span>
+        </div>
+        <h2>Spelling Bee Practice</h2>
+        <p>Practice Scripps National Spelling Bee words across One-Bee, Two-Bee, and Three-Bee levels with spoken clues and audio.</p>
+        <div class="tags">
+          <span class="tag">Spelling</span>
+          <span class="tag">Audio + Speech</span>
+        </div>
+        <span class="cta">Open Spelling Bee <span class="cta-arrow" aria-hidden="true">→</span></span>
+      </a>
+    </section>
   </main>
 
-  <footer>
-    <p>Built with HTML, CSS and JavaScript.</p>
+  <footer class="container">
+    <p>Built with plain HTML, CSS, and JavaScript — no build step required.</p>
   </footer>
-
-  <script src="data/board.js"></script>
-  <script src="js/player.js"></script>
-  <script src="js/dice.js"></script>
-  <script src="js/effects.js"></script>
-  <script src="js/animations.js"></script>
-  <script src="js/rules.js"></script>
-  <script src="js/game.js"></script>
 </body>
 </html>

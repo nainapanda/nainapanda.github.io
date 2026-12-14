@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A kid-friendly magical Snake & Ladder game built with vanilla JavaScript.">
+  <title>Magical Snake & Ladder</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/board.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+  <header class="game-header">
+    <div>
+      <p class="eyebrow">A JavaScript playground</p>
+      <h1>Magical Snake &amp; Ladder</h1>
+      <p class="subtitle">Roll, climb, splash, reverse, and outsmart the snakes.</p>
+    </div>
+    <button id="newGameButton" class="secondary-button">New Game</button>
+  </header>
+
+  <main class="game-layout">
+    <section class="board-card" aria-label="Game board">
+      <div id="board" class="board" aria-label="Snake and ladder board"></div>
+      <div id="message" class="message" role="status" aria-live="polite">Roll the dice to start!</div>
+    </section>
+
+    <aside class="side-panel">
+      <section class="panel dice-panel">
+        <h2>Player</h2>
+        <div id="playerCard" class="player-card">
+          <div id="playerToken" class="player-token" aria-hidden="true">🧙</div>
+          <div>
+            <strong id="playerName">Wizard</strong>
+            <span id="positionText">Square 1</span>
+          </div>
+        </div>
+
+        <button id="rollButton" class="roll-button">Roll Dice</button>
+        <div id="diceResult" class="dice-result" aria-live="polite">?</div>
+        <p id="powerText" class="power-text">No magic power yet.</p>
+      </section>
+
+      <section class="panel legend-panel">
+        <h2>Magic tiles</h2>
+        <ul class="legend">
+          <li><span>🐍</span> Snake — slide down</li>
+          <li><span>🪜</span> Ladder — climb up</li>
+          <li><span>💧</span> Puddle — +2 speed</li>
+          <li><span>↩️</span> Reverse — go backward</li>
+          <li><span>🧥✨</span>Magic Cloak — Block one snake</li>
+          <li><span>🌀</span> Portal — teleport</li>
+          <li><span>🎁</span> Mystery Chest — surprise</li>
+          <li><span>⭐</span> Golden Star — extra roll</li>
+          <li><span>🟤</span> Sticky Mud — slow down</li>
+        </ul>
+      </section>
+
+      <section class="panel help-panel">
+        <h2>Try changing the game</h2>
+        <p>Open <code>data/board.js</code> and change a destination, speed boost, or special tile.</p>
+        <p>Then refresh the page and see what happens.</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer>
+    <p>Built with HTML, CSS and JavaScript.</p>
+  </footer>
+
+  <script src="data/board.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/dice.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

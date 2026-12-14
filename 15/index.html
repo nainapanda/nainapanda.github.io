@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Rush — 15 Puzzle</title>
+
+  <!-- Two Google Fonts: "Fredoka" for the playful display/number text,
+       "Inter" for clean UI text like the stats and buttons. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <main class="game-card">
+    <h1>Slide Rush</h1>
+    <p class="subtitle">The classic 15 puzzle — click a tile or use the arrow keys</p>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="label">Moves</span>
+        <span class="value" id="moveCount">0</span>
+      </div>
+      <div class="stat">
+        <span class="label">Time</span>
+        <span class="value" id="timer">00:00</span>
+      </div>
+      <div class="stat">
+        <span class="label">Best</span>
+        <span class="value" id="bestMoves">—</span>
+      </div>
+    </div>
+
+    <div class="win-banner" id="winBanner">🎉 Solved! Great job!</div>
+
+    <div class="board-wrap">
+      <!-- tabindex makes the board focusable so it can receive arrow-key events -->
+      <div class="board" id="board" tabindex="0" aria-label="15 puzzle board"></div>
+    </div>
+
+    <div class="controls">
+      <button id="shuffleBtn">🔀 Shuffle</button>
+      <button id="resetBtn">↺ Reset</button>
+    </div>
+
+    <p class="instructions">
+      Click any tile next to the empty space to slide it in,
+      or use <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> on your keyboard.
+      Arrange the numbers 1–15 in order to win!
+    </p>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
